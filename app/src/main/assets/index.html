@@ -65,6 +65,8 @@
   .tag-hol{background:var(--red)}
   .tag-cuti{background:var(--cuti)}
   .tag-ev{background:var(--event)}
+  .tag-hist{background:#2563eb}
+  .tag-isl{background:#15803d}
   .del-btn{border:0;background:none;color:var(--red);font-weight:700;cursor:pointer;padding:2px 6px}
 
   .cta{margin-top:12px;display:flex;gap:8px}
@@ -79,13 +81,14 @@
   .util-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
   .util-head h3{margin:0;font-size:14px}
   .search-input,.mini-input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px}
-  .tz-list{max-height:240px;overflow:auto;margin-top:8px;display:flex;flex-direction:column;gap:6px}
+  .tz-list{max-height:300px;overflow:auto;margin-top:8px;display:flex;flex-direction:column;gap:6px}
   .tz-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:12.5px}
   .tz-time{font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
   .qiblat-box{display:grid;grid-template-columns:132px 1fr;gap:12px;align-items:center}
   .compass-wrap{width:124px;height:124px;margin:0 auto;border-radius:50%;border:2px solid var(--line);background:var(--bg);position:relative;display:grid;place-items:center}
-  .qiblat-arrow{transition:transform .25s ease;transform-origin:62px 62px}
+  .qiblat-arrow{transition:transform .08s linear;transform-origin:62px 62px}
   .sub-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  .scroll-list{max-height:360px;overflow-y:auto;padding-right:2px}
   .check-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:9px;background:var(--bg);border:1px solid var(--line);margin-bottom:6px;font-size:12.5px}
   .check-row.done span{text-decoration:line-through;opacity:.6}
 
@@ -141,11 +144,11 @@
   <section class="util-sheet" id="utilSheet" hidden>
     <div class="util-head">
       <h3 id="utilTitle">Jam Dunia</h3>
-      <button class="chip" id="closeUtilBtn">Tutup</button>
+      <button class="chip" id="closeUtilBtn" type="button">Tutup</button>
     </div>
 
     <div id="viewClock" hidden>
-      <input class="search-input" id="tzSearch" type="search" placeholder="Cari kota, negara, atau zona (mis. Tokyo, London, Makkah, WIB)..." />
+      <input class="search-input" id="tzSearch" type="search" placeholder="Cari negara, kota, benua, atau zona (mis. Jepang, Qatar, UK, Brazil)..." />
       <div class="tz-list" id="tzList"></div>
     </div>
 
@@ -169,10 +172,11 @@
           <div><strong>Arah Kiblat:</strong> <span id="qiblatDeg">-</span></div>
           <div><strong>Jarak ke Ka'bah:</strong> <span id="qiblatDist">-</span></div>
           <div><strong>Koordinat GPS:</strong> <span id="gpsCoords">Memuat...</span></div>
-          <div style="color:var(--muted);font-size:11.5px;margin-top:4px" id="compassStatus">Kompas menunggu sensor HP.</div>
+          <div style="color:var(--muted);font-size:11.5px;margin-top:4px" id="compassStatus">Mode Peta aktif (jarum mengarah ke bearing tetap). Tekan Kompas Sensor bila perlu.</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
             <button class="chip active" id="refreshGpsBtn" type="button">Refresh GPS</button>
-            <button class="chip" id="enableCompassBtn" type="button">Aktifkan Kompas</button>
+            <button class="chip" id="toggleCompassBtn" type="button">Kompas Sensor: OFF</button>
+            <button class="chip" id="resetFilterBtn" type="button">Kalibrasi</button>
           </div>
         </div>
       </div>
@@ -186,8 +190,11 @@
       </div>
 
       <div id="subHistory">
-        <input class="search-input" id="historySearch" type="search" placeholder="Cari tahun, tokoh, atau peristiwa..." style="margin-bottom:8px" />
-        <div id="historyList" style="font-size:12.5px;line-height:1.55"></div>
+        <div style="display:flex;gap:6px;margin-bottom:8px">
+          <input class="search-input" id="historySearch" type="search" placeholder="Cari tahun, tokoh, Islam, Indonesia, atau peristiwa..." />
+          <button class="chip" id="historyAllMonthBtn" type="button">Bulan Ini</button>
+        </div>
+        <div class="scroll-list" id="historyList" style="font-size:12.5px;line-height:1.55"></div>
       </div>
 
       <div id="subDiff" hidden>
@@ -203,7 +210,7 @@
           <input class="mini-input" id="todoInput" placeholder="Tambah catatan/checklist harian..." />
           <button class="chip active" id="todoAddBtn" type="button">+</button>
         </div>
-        <div id="todoList"></div>
+        <div class="scroll-list" id="todoList"></div>
       </div>
     </div>
   </section>
@@ -264,40 +271,122 @@ const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 const toAr = n => String(n).replace(/\d/g, d => AR_DIGITS[d]);
 
 const WORLD_CITIES = [
-  { city: "Bekasi / Jakarta", zone: "Asia/Jakarta", label: "WIB" },
-  { city: "Makassar", zone: "Asia/Makassar", label: "WITA" },
-  { city: "Jayapura", zone: "Asia/Jayapura", label: "WIT" },
-  { city: "Makkah", zone: "Asia/Riyadh", label: "AST" },
-  { city: "Madinah", zone: "Asia/Riyadh", label: "AST" },
-  { city: "Singapore", zone: "Asia/Singapore", label: "SGT" },
-  { city: "Tokyo", zone: "Asia/Tokyo", label: "JST" },
-  { city: "Seoul", zone: "Asia/Seoul", label: "KST" },
-  { city: "Dubai", zone: "Asia/Dubai", label: "GST" },
-  { city: "London", zone: "Europe/London", label: "GMT/BST" },
-  { city: "Amsterdam", zone: "Europe/Amsterdam", label: "CET" },
-  { city: "Istanbul", zone: "Europe/Istanbul", label: "TRT" },
-  { city: "New York", zone: "America/New_York", label: "EST" },
-  { city: "Los Angeles", zone: "America/Los_Angeles", label: "PST" },
-  { city: "Sydney", zone: "Australia/Sydney", label: "AEST" }
+  { country:"Indonesia", city:"Bekasi / Jakarta", zone:"Asia/Jakarta", label:"WIB" },
+  { country:"Indonesia", city:"Makassar / Bali", zone:"Asia/Makassar", label:"WITA" },
+  { country:"Indonesia", city:"Jayapura", zone:"Asia/Jayapura", label:"WIT" },
+  { country:"Arab Saudi", city:"Makkah & Madinah", zone:"Asia/Riyadh", label:"AST" },
+  { country:"Uni Emirat Arab", city:"Dubai / Abu Dhabi", zone:"Asia/Dubai", label:"GST" },
+  { country:"Qatar", city:"Doha", zone:"Asia/Qatar", label:"AST" },
+  { country:"Turki", city:"Istanbul", zone:"Europe/Istanbul", label:"TRT" },
+  { country:"Mesir", city:"Cairo", zone:"Africa/Cairo", label:"EET" },
+  { country:"Maroko", city:"Casablanca", zone:"Africa/Casablanca", label:"WET" },
+  { country:"Malaysia", city:"Kuala Lumpur", zone:"Asia/Kuala_Lumpur", label:"MYT" },
+  { country:"Singapura", city:"Singapore", zone:"Asia/Singapore", label:"SGT" },
+  { country:"Thailand", city:"Bangkok", zone:"Asia/Bangkok", label:"ICT" },
+  { country:"Vietnam", city:"Ho Chi Minh", zone:"Asia/Ho_Chi_Minh", label:"ICT" },
+  { country:"Filipina", city:"Manila", zone:"Asia/Manila", label:"PHT" },
+  { country:"Brunei", city:"Bandar Seri Begawan", zone:"Asia/Brunei", label:"BNT" },
+  { country:"Jepang", city:"Tokyo", zone:"Asia/Tokyo", label:"JST" },
+  { country:"Korea Selatan", city:"Seoul", zone:"Asia/Seoul", label:"KST" },
+  { country:"Tiongkok", city:"Beijing / Shanghai", zone:"Asia/Shanghai", label:"CST" },
+  { country:"Hong Kong", city:"Hong Kong", zone:"Asia/Hong_Kong", label:"HKT" },
+  { country:"Taiwan", city:"Taipei", zone:"Asia/Taipei", label:"CST" },
+  { country:"India", city:"New Delhi / Mumbai", zone:"Asia/Kolkata", label:"IST" },
+  { country:"Pakistan", city:"Karachi / Islamabad", zone:"Asia/Karachi", label:"PKT" },
+  { country:"Bangladesh", city:"Dhaka", zone:"Asia/Dhaka", label:"BST" },
+  { country:"Inggris (UK)", city:"London", zone:"Europe/London", label:"GMT/BST" },
+  { country:"Belanda", city:"Amsterdam", zone:"Europe/Amsterdam", label:"CET" },
+  { country:"Jerman", city:"Berlin", zone:"Europe/Berlin", label:"CET" },
+  { country:"Prancis", city:"Paris", zone:"Europe/Paris", label:"CET" },
+  { country:"Spanyol", city:"Madrid", zone:"Europe/Madrid", label:"CET" },
+  { country:"Italia", city:"Rome", zone:"Europe/Rome", label:"CET" },
+  { country:"Swiss", city:"Zurich", zone:"Europe/Zurich", label:"CET" },
+  { country:"Rusia", city:"Moscow", zone:"Europe/Moscow", label:"MSK" },
+  { country:"Amerika Serikat", city:"New York (East)", zone:"America/New_York", label:"EST" },
+  { country:"Amerika Serikat", city:"Chicago (Central)", zone:"America/Chicago", label:"CST" },
+  { country:"Amerika Serikat", city:"Denver (Mountain)", zone:"America/Denver", label:"MST" },
+  { country:"Amerika Serikat", city:"Los Angeles (West)", zone:"America/Los_Angeles", label:"PST" },
+  { country:"Kanada", city:"Toronto", zone:"America/Toronto", label:"EST" },
+  { country:"Kanada", city:"Vancouver", zone:"America/Vancouver", label:"PST" },
+  { country:"Brasil", city:"Sao Paulo", zone:"America/Sao_Paulo", label:"BRT" },
+  { country:"Argentina", city:"Buenos Aires", zone:"America/Argentina/Buenos_Aires", label:"ART" },
+  { country:"Afrika Selatan", city:"Johannesburg", zone:"Africa/Johannesburg", label:"SAST" },
+  { country:"Nigeria", city:"Lagos", zone:"Africa/Lagos", label:"WAT" },
+  { country:"Kenya", city:"Nairobi", zone:"Africa/Nairobi", label:"EAT" },
+  { country:"Australia", city:"Sydney", zone:"Australia/Sydney", label:"AEST" },
+  { country:"Australia", city:"Perth", zone:"Australia/Perth", label:"AWST" },
+  { country:"Selandia Baru", city:"Auckland", zone:"Pacific/Auckland", label:"NZST" }
 ];
 
 const HISTORY_BY_MD = {
   "01-01": [
-    { year: 1959, title: "Kalender Masehi Modern", wiki: "Penetapan 1 Januari sebagai awal tahun sipil luas digunakan setelah reformasi Gregorian dan adopsi standar internasional." }
+    { kind:"global", year:1959, title:"Kalender Masehi Modern", wiki:"1 Januari menjadi awal tahun sipil luas digunakan setelah reformasi Gregorian dan standar internasional." },
+    { kind:"islam", year:630, title:"Konsolidasi Fathu Makkah", wiki:"Awal tahun 8 H menandai persiapan pasukan Madinah menjelang pembebasan Kota Makkah." }
+  ],
+  "01-16": [
+    { kind:"islam", year:621, title:"Peringatan Isra Mikraj (Tradisi)", wiki:"Perjalanan malam Nabi Muhammad SAW dari Masjidil Haram ke Masjidil Aqsa lalu ke Sidratul Muntaha." }
+  ],
+  "04-21": [
+    { kind:"indo", year:1879, title:"Kelahiran R.A. Kartini", wiki:"Tokoh perintis emansipasi perempuan dan pendidikan pribumi di Jepara." }
   ],
   "05-01": [
-    { year: 1886, title: "Gerakan Hari Buruh", wiki: "Aksi mogok dan demonstrasi di Chicago menuntut standar kerja 8 jam per hari yang kemudian menginspirasi peringatan May Day." }
+    { kind:"global", year:1886, title:"Gerakan Hari Buruh", wiki:"Aksi mogok di Chicago menuntut standar kerja 8 jam per hari yang menginspirasi peringatan May Day." }
+  ],
+  "05-20": [
+    { kind:"indo", year:1908, title:"Berdirinya Budi Utomo", wiki:"Organisasi pergerakan modern pertama di Hindia Belanda yang diperingati sebagai Hari Kebangkitan Nasional." }
+  ],
+  "06-01": [
+    { kind:"indo", year:1945, title:"Pidato Lahirnya Pancasila", wiki:"Soekarno menyampaikan gagasan dasar negara Pancasila di sidang BPUPKI." }
   ],
   "07-20": [
-    { year: 1969, title: "Apollo 11 Mendarat di Bulan", wiki: "Modul lunar Eagle mendarat di Mare Tranquillitatis; misi ini menjadi pijakan manusia pertama di permukaan Bulan." }
+    { kind:"global", year:1969, title:"Apollo 11 Mendarat di Bulan", wiki:"Modul Eagle mendarat di Mare Tranquillitatis; pijakan pertama manusia di permukaan Bulan." }
   ],
   "08-17": [
-    { year: 1945, title: "Proklamasi Kemerdekaan Indonesia", wiki: "Naskah proklamasi dibacakan di Jakarta sebagai pernyataan kedaulatan Republik Indonesia." }
+    { kind:"indo", year:1945, title:"Proklamasi Kemerdekaan Indonesia", wiki:"Naskah proklamasi dibacakan di Jakarta sebagai pernyataan kedaulatan Republik Indonesia." },
+    { kind:"islam", year:610, title:"Nuzulul Quran (Peringatan Umum)", wiki:"Momentum turunnya wahyu pertama Al-Quran kepada Nabi Muhammad SAW di Gua Hira." }
+  ],
+  "10-28": [
+    { kind:"indo", year:1928, title:"Sumpah Pemuda", wiki:"Kongres Pemuda II merumuskan ikrar satu tanah air, satu bangsa, dan satu bahasa Indonesia." }
+  ],
+  "11-10": [
+    { kind:"indo", year:1945, title:"Pertempuran Surabaya", wiki:"Puncak perlawanan rakyat dan arek-arek Surabaya yang diperingati sebagai Hari Pahlawan." }
   ],
   "12-24": [
-    { year: 1968, title: "Apollo 8 Mengorbit Bulan", wiki: "Awak Apollo 8 menyiarkan siaran langsung dari orbit Bulan dan memotret 'Earthrise', salah satu foto Bumi paling ikonik." }
+    { kind:"global", year:1968, title:"Apollo 8 Mengorbit Bulan", wiki:"Awak Apollo 8 menyiarkan siaran langsung dari orbit Bulan dan memotret 'Earthrise'." },
+    { kind:"islam", year:1187, title:"Warisan Baitul Maqdis (Era Salahuddin)", wiki:"Periode konsolidasi administrasi dan waqaf di kawasan Levant pada akhir abad ke-12." }
+  ],
+  "12-25": [
+    { kind:"global", year:1642, title:"Kelahiran Isaac Newton", wiki:"Fisikawan dan matematikawan yang merumuskan hukum gerak dan gravitasi universal." }
   ]
 };
+
+const HISTORY_POOL = [
+  { kind:"islam", year:786, title:"Masa Keemasan Abbasiyah", wiki:"Baghdad berkembang sebagai pusat penerjemahan, astronomi, kedokteran, dan matematika di Bayt al-Hikmah." },
+  { kind:"islam", year:820, title:"Al-Khawarizmi & Aljabar", wiki:"Karya matematika dan astronomi di Baghdad meletakkan fondasi algoritma dan komputasi modern." },
+  { kind:"islam", year:1025, title:"Al-Qanun fi al-Tibb (Ibnu Sina)", wiki:"Ensiklopedia kedokteran yang menjadi rujukan universitas di Timur Tengah dan Eropa selama berabad-abad." },
+  { kind:"islam", year:1000, title:"Optika Ibnu al-Haytham", wiki:"Kitab al-Manazir memajukan metode eksperimen optika dan pemahaman cara kerja cahaya." },
+  { kind:"indo", year:1393, title:"Jaringan Maritim Nusantara", wiki:"Pelabuhan-pelabuhan pesisir menghubungkan rempah, keramik, dan naskah lintas Samudra Hindia." },
+  { kind:"indo", year:1926, title:"Dinamika Pers & Organisasi", wiki:"Surat kabar lokal dan perhimpunan pelajar memperluas literasi politik di Nusantara." },
+  { kind:"global", year:1455, title:"Revolusi Cetak Gutenberg", wiki:"Mesin cetak bergerak mempercepat penyebaran buku, peta, dan catatan ilmiah di Eropa." },
+  { kind:"global", year:1609, title:"Observasi Teleskop", wiki:"Pengamatan fase Venus dan kawah Bulan mengubah peta astronomi observasional." },
+  { kind:"global", year:1859, title:"Telegraf & Komunikasi Jarak Jauh", wiki:"Jaringan kabel lintas benua memperpendek waktu berita dari hitungan bulan menjadi hitungan jam." },
+  { kind:"global", year:1903, title:"Penerbangan Bermotor Pertama", wiki:"Eksperimen aerodinamika membuka era transportasi udara modern." },
+  { kind:"global", year:1957, title:"Era Satelit Orbit Bumi", wiki:"Peluncuran satelit buatan memulai telemetri ruang angkasa, cuaca, dan navigasi global." },
+  { kind:"global", year:1989, title:"Arsitektur Web Terdistribusi", wiki:"Standar dokumen hiperteks memudahkan berbagi informasi lintas sistem operasi." }
+];
+
+function getHistoryForMd(md){
+  const exact = HISTORY_BY_MD[md] ? HISTORY_BY_MD[md].map(it => ({ ...it, md, exact:true })) : [];
+  const [mStr, dStr] = md.split("-");
+  const seed = Number(mStr) * 37 + Number(dStr) * 13;
+  const p1 = HISTORY_POOL[seed % HISTORY_POOL.length];
+  const p2 = HISTORY_POOL[(seed + 5) % HISTORY_POOL.length];
+  const extra = [
+    { ...p1, md, exact:false },
+    ...(p2.title !== p1.title ? [{ ...p2, md, exact:false }] : [])
+  ];
+  return [...exact, ...extra];
+}
 
 const LIBUR_NASIONAL = {
   "2026-01-01": "Tahun Baru 2026 Masehi",
@@ -370,10 +459,13 @@ let todos = JSON.parse(localStorage.getItem(TODO_KEY) || "[]");
 let view = new Date(2026, 11, 1);
 let selected = "2026-12-24";
 let activeDock = "cal";
+let showMonthHistory = false;
 
 let gpsLat = -6.2383, gpsLon = 106.9756, gpsFallback = true;
 let qiblatBearing = 295.2;
-let compassHeading = null;
+let compassEnabled = false;
+let smoothedHeading = null;
+let hasAbsListener = false;
 
 function applyTheme(){
   const isBlue = themeMode === "black";
@@ -428,7 +520,7 @@ function render(){
     const cell = document.createElement("div");
     cell.className = ["cell", isSun?"sun":"", hol?"hol":(!hol&&cuti?"cuti":""), key===selected?"selected":"", key===todayKey?"today":""].filter(Boolean).join(" ");
     cell.innerHTML = `<div class="dots">${dots}</div><span class="h">${toAr(h.day)}</span><div class="m">${day}</div><div class="j">${h.day} ${p}</div>`;
-    cell.onclick = () => { selected = key; render(); };
+    cell.onclick = () => { selected = key; showMonthHistory = false; render(); };
     grid.appendChild(cell);
   }
   const [sy,sm,sd] = selected.split("-").map(Number);
@@ -470,28 +562,20 @@ function setDock(tab){
   const vClock = document.getElementById("viewClock"), vQiblat = document.getElementById("viewQiblat"), vTools = document.getElementById("viewTools");
   vClock.hidden = vQiblat.hidden = vTools.hidden = true;
 
-  if(tab === "cal"){
-    document.getElementById("dockCal").classList.add("active");
-    sheet.hidden = true;
-    return;
-  }
+  if(tab === "cal"){ document.getElementById("dockCal").classList.add("active"); sheet.hidden = true; return; }
   sheet.hidden = false;
   if(tab === "clock"){
     document.getElementById("dockClock").classList.add("active");
-    document.getElementById("utilTitle").textContent = "Jam Dunia (Cari & Pin)";
-    vClock.hidden = false;
-    renderWorldClock();
+    document.getElementById("utilTitle").textContent = `Jam Dunia (${WORLD_CITIES.length} Negara/Kota)`;
+    vClock.hidden = false; renderWorldClock();
   } else if(tab === "qiblat"){
     document.getElementById("dockQiblat").classList.add("active");
     document.getElementById("utilTitle").textContent = "GPS & Arah Kiblat";
-    vQiblat.hidden = false;
-    updateQiblatUI();
+    vQiblat.hidden = false; updateQiblatUI();
   } else {
     document.getElementById("dockTools").classList.add("active");
     document.getElementById("utilTitle").textContent = "Menu Tambahan";
-    vTools.hidden = false;
-    renderHistory();
-    renderTodos();
+    vTools.hidden = false; renderHistory(); renderTodos();
   }
 }
 document.getElementById("dockCal").onclick = () => setDock("cal");
@@ -503,25 +587,18 @@ document.getElementById("closeUtilBtn").onclick = () => setDock("cal");
 function renderWorldClock(){
   const q = (document.getElementById("tzSearch").value || "").trim().toLowerCase();
   const now = new Date();
-  const filtered = WORLD_CITIES.filter(c => `${c.city} ${c.zone} ${c.label}`.toLowerCase().includes(q));
+  const filtered = WORLD_CITIES.filter(c => `${c.country} ${c.city} ${c.zone} ${c.label}`.toLowerCase().includes(q));
   filtered.sort((a,b) => (pinnedTz.includes(b.zone)?1:0) - (pinnedTz.includes(a.zone)?1:0));
   document.getElementById("tzList").innerHTML = filtered.map(c => {
     const timeStr = new Intl.DateTimeFormat("id-ID", { timeZone: c.zone, hour:"2-digit", minute:"2-digit", second:"2-digit" }).format(now);
     const dayStr = new Intl.DateTimeFormat("id-ID", { timeZone: c.zone, weekday:"short", day:"numeric", month:"short" }).format(now);
     const isPin = pinnedTz.includes(c.zone);
-    return `<div class="tz-row">
-      <div><strong>${c.city}</strong> <span style="color:var(--muted)">(${c.label})</span><div style="color:var(--muted);font-size:11px">${dayStr}</div></div>
-      <div style="display:flex;align-items:center;gap:8px">
-        <span class="tz-time">${timeStr}</span>
-        <button class="chip ${isPin?"active":""}" type="button" onclick="togglePinTz('${c.zone}')">${isPin?"★":"☆"}</button>
-      </div>
-    </div>`;
-  }).join("") || `<div style="color:var(--muted);font-size:12.5px">Kota tidak ditemukan.</div>`;
+    return `<div class="tz-row"><div><strong>${c.country}</strong> • ${c.city} <span style="color:var(--muted)">(${c.label})</span><div style="color:var(--muted);font-size:11px">${dayStr}</div></div><div style="display:flex;align-items:center;gap:8px"><span class="tz-time">${timeStr}</span><button class="chip ${isPin?"active":""}" type="button" onclick="togglePinTz('${c.zone}')">${isPin?"★":"☆"}</button></div></div>`;
+  }).join("") || `<div style="color:var(--muted);font-size:12.5px">Negara atau kota tidak ditemukan.</div>`;
 }
 window.togglePinTz = function(zone){
   pinnedTz = pinnedTz.includes(zone) ? pinnedTz.filter(z => z !== zone) : [...pinnedTz, zone];
-  localStorage.setItem(PIN_KEY, JSON.stringify(pinnedTz));
-  renderWorldClock();
+  localStorage.setItem(PIN_KEY, JSON.stringify(pinnedTz)); renderWorldClock();
 };
 document.getElementById("tzSearch").addEventListener("input", renderWorldClock);
 setInterval(() => { if(activeDock === "clock") renderWorldClock(); }, 1000);
@@ -532,66 +609,103 @@ function calcQiblat(lat, lon){
   const y = Math.sin(Δλ) * Math.cos(kaabaLat);
   const x = Math.cos(φ1)*Math.sin(kaabaLat) - Math.sin(φ1)*Math.cos(kaabaLat)*Math.cos(Δλ);
   qiblatBearing = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
-
   const R = 6371, Δφ = kaabaLat - φ1;
   const a = Math.sin(Δφ/2)**2 + Math.cos(φ1)*Math.cos(kaabaLat)*Math.sin(Δλ/2)**2;
-  const km = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-  return { bearing: qiblatBearing, km };
+  return { bearing: qiblatBearing, km: R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)) };
 }
+function shortestAngleDelta(from, to){ return ((to - from + 540) % 360) - 180; }
 function updateQiblatUI(){
   const { bearing, km } = calcQiblat(gpsLat, gpsLon);
   document.getElementById("qiblatDeg").textContent = `${bearing.toFixed(1)}° dari Utara`;
   document.getElementById("qiblatDist").textContent = `${Math.round(km).toLocaleString("id-ID")} km`;
   document.getElementById("gpsCoords").textContent = `${gpsLat.toFixed(4)}, ${gpsLon.toFixed(4)}${gpsFallback?" (default Bekasi)":""}`;
-  const rot = compassHeading === null ? bearing : (bearing - compassHeading + 360) % 360;
+  const rot = (!compassEnabled || smoothedHeading === null) ? bearing : (bearing - smoothedHeading + 360) % 360;
   document.getElementById("qiblatArrow").style.transform = `rotate(${rot}deg)`;
 }
+function handleOrientationEvent(e, isAbs){
+  if(!compassEnabled || (!isAbs && hasAbsListener)) return;
+  let heading = null;
+  if(typeof e.webkitCompassHeading === "number" && !Number.isNaN(e.webkitCompassHeading)) heading = e.webkitCompassHeading;
+  else if(e.absolute && typeof e.alpha === "number") heading = (360 - e.alpha) % 360;
+  if(heading === null) return;
+  if(smoothedHeading === null) smoothedHeading = heading;
+  else {
+    const delta = shortestAngleDelta(smoothedHeading, heading);
+    if(Math.abs(delta) >= 1.5) smoothedHeading = (smoothedHeading + delta * 0.18 + 360) % 360;
+  }
+  document.getElementById("compassStatus").textContent = `Kompas aktif (${Math.round(smoothedHeading)}°) • Gerakkan HP membentuk angka 8 jika meleset.`;
+  updateQiblatUI();
+}
+function onAbs(e){ hasAbsListener = true; handleOrientationEvent(e, true); }
+function onRel(e){ handleOrientationEvent(e, false); }
 function refreshGps(){
   if(!navigator.geolocation){ updateQiblatUI(); return; }
   navigator.geolocation.getCurrentPosition(pos => {
-    gpsLat = pos.coords.latitude; gpsLon = pos.coords.longitude; gpsFallback = false;
-    updateQiblatUI();
+    gpsLat = pos.coords.latitude; gpsLon = pos.coords.longitude; gpsFallback = false; updateQiblatUI();
   }, () => updateQiblatUI(), { enableHighAccuracy:true, timeout:7000 });
 }
 document.getElementById("refreshGpsBtn").onclick = refreshGps;
-document.getElementById("enableCompassBtn").onclick = async () => {
-  const status = document.getElementById("compassStatus");
-  const handler = e => {
-    const h = typeof e.webkitCompassHeading === "number" ? e.webkitCompassHeading : (e.absolute && typeof e.alpha === "number" ? (360 - e.alpha) % 360 : null);
-    if(h !== null){ compassHeading = h; status.textContent = `Kompas aktif (${Math.round(h)}°).`; updateQiblatUI(); }
-  };
+document.getElementById("resetFilterBtn").onclick = () => {
+  smoothedHeading = null; hasAbsListener = false;
+  document.getElementById("compassStatus").textContent = "Filter direset. Arahkan HP jauh dari magnet/logam.";
+  updateQiblatUI();
+};
+document.getElementById("toggleCompassBtn").onclick = async () => {
+  const btn = document.getElementById("toggleCompassBtn"), status = document.getElementById("compassStatus");
+  if(compassEnabled){
+    compassEnabled = false; smoothedHeading = null; hasAbsListener = false;
+    window.removeEventListener("deviceorientationabsolute", onAbs, true);
+    window.removeEventListener("deviceorientation", onRel, true);
+    btn.textContent = "Kompas Sensor: OFF"; btn.classList.remove("active");
+    status.textContent = "Mode Peta aktif (jarum mengarah ke bearing tetap).";
+    updateQiblatUI(); return;
+  }
   if(typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function"){
     const res = await DeviceOrientationEvent.requestPermission();
     if(res !== "granted"){ status.textContent = "Izin kompas ditolak."; return; }
   }
-  window.addEventListener("deviceorientationabsolute", handler, true);
-  window.addEventListener("deviceorientation", handler, true);
-  status.textContent = "Memindai orientasi HP...";
+  compassEnabled = true; btn.textContent = "Kompas Sensor: ON"; btn.classList.add("active");
+  window.addEventListener("deviceorientationabsolute", onAbs, true);
+  window.addEventListener("deviceorientation", onRel, true);
+  status.textContent = "Memindai sensor kompas...";
 };
 
 function renderHistory(){
   const [, sm, sd] = selected.split("-");
   const md = `${sm}-${sd}`;
   const q = (document.getElementById("historySearch")?.value || "").trim().toLowerCase();
-  const base = HISTORY_BY_MD[md] || [];
-  const all = q
-    ? Object.entries(HISTORY_BY_MD).flatMap(([key, arr]) =>
-        arr.map(item => ({ ...item, md: key }))
-      ).filter(it => `${it.year} ${it.title} ${it.wiki} ${it.md}`.toLowerCase().includes(q))
-    : base.map(item => ({ ...item, md }));
+
+  let items = [];
+  if(q){
+    const allMds = new Set([...Object.keys(HISTORY_BY_MD), ...Array.from({length:366}, (_,i) => {
+      const d = new Date(2026,0,1+i);
+      return `${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    })]);
+    items = Array.from(allMds).flatMap(k => getHistoryForMd(k))
+      .filter(it => `${it.year} ${it.title} ${it.wiki} ${it.md} ${it.kind}`.toLowerCase().includes(q))
+      .slice(0, 40);
+  } else if(showMonthHistory){
+    const daysInM = new Date(Number(selected.split("-")[0]), Number(sm), 0).getDate();
+    for(let day=1; day<=daysInM; day++){
+      const k = `${sm}-${String(day).padStart(2,"0")}`;
+      items.push(...getHistoryForMd(k));
+    }
+  } else {
+    items = getHistoryForMd(md);
+  }
 
   const box = document.getElementById("historyList");
   if(!box) return;
-  box.innerHTML = all.length
-    ? all.map(it => `
-        <div class="agenda-item" style="flex-direction:column;gap:4px">
-          <div><strong>${it.year}</strong> • <strong>${it.title}</strong> <span style="color:var(--muted);font-size:11px">(${it.md})</span></div>
-          <div style="color:var(--muted)">${it.wiki}</div>
-        </div>
-      `).join("")
-    : `<div style="color:var(--muted)">Belum ada catatan mini-wiki untuk tanggal ${sd}/${sm}. Coba ketik kata kunci di kolom cari.</div>`;
+  const badge = k => k === "islam" ? `<span class="badge-tag tag-isl">ISLAM</span>` : (k === "indo" ? `<span class="badge-tag tag-hol">INDO</span>` : `<span class="badge-tag tag-hist">GLOBAL</span>`);
+  box.innerHTML = items.map(it => `
+    <div class="agenda-item" style="flex-direction:column;gap:4px">
+      <div>${badge(it.kind)}<strong>${it.year}</strong> • <strong>${it.title}</strong> <span style="color:var(--muted);font-size:11px">(${it.md}${it.exact?"":" • arsip"})</span></div>
+      <div style="color:var(--muted)">${it.wiki}</div>
+    </div>
+  `).join("");
 }
-document.getElementById("historySearch").addEventListener("input", renderHistory);
+document.getElementById("historySearch").addEventListener("input", () => { showMonthHistory = false; renderHistory(); });
+document.getElementById("historyAllMonthBtn").onclick = () => { showMonthHistory = !showMonthHistory; renderHistory(); };
 
 function calcDiff(){
   const s = document.getElementById("diffStart").value, e = document.getElementById("diffEnd").value;
@@ -669,7 +783,7 @@ function shiftMonth(delta){
   setTimeout(() => { view = new Date(view.getFullYear(), view.getMonth() + delta, 1); render(); gridEl.classList.remove(cls); }, 110);
 }
 swipeArea.addEventListener("touchstart", e => {
-  if(e.touches.length !== 1 || e.target.closest("dialog, input, textarea, select, .tz-list")) return;
+  if(e.touches.length !== 1 || e.target.closest("dialog, input, textarea, select, .tz-list, .scroll-list")) return;
   touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY; isSwiping = true;
 }, { passive:true });
 swipeArea.addEventListener("touchend", e => {
