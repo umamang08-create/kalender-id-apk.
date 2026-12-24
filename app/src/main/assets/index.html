@@ -21,7 +21,7 @@
   }
   *{box-sizing:border-box}
   body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-  .wrap{max-width:560px;margin:0 auto;padding:12px 14px 28px}
+  .wrap{max-width:560px;margin:0 auto;padding:12px 14px 96px}
   .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
   .title{text-align:center;flex:1}
   .title h1{margin:0;font-size:22px;color:var(--gold);letter-spacing:.6px}
@@ -71,6 +71,24 @@
   .cta button{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font-weight:700;cursor:pointer}
   .plus-circle{width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:20px}
 
+  .dock{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);padding:6px 8px}
+  .dock-inner{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .dock-btn{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:7px 4px;font-size:11px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .dock-btn.active{border-color:var(--accent);background:var(--chip-active-bg);color:var(--chip-active-ink)}
+  .util-sheet{max-width:560px;margin:14px auto 0;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:12px}
+  .util-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+  .util-head h3{margin:0;font-size:14px}
+  .search-input,.mini-input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px}
+  .tz-list{max-height:240px;overflow:auto;margin-top:8px;display:flex;flex-direction:column;gap:6px}
+  .tz-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:12.5px}
+  .tz-time{font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
+  .qiblat-box{display:grid;grid-template-columns:132px 1fr;gap:12px;align-items:center}
+  .compass-wrap{width:124px;height:124px;margin:0 auto;border-radius:50%;border:2px solid var(--line);background:var(--bg);position:relative;display:grid;place-items:center}
+  .qiblat-arrow{transition:transform .25s ease;transform-origin:62px 62px}
+  .sub-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  .check-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:9px;background:var(--bg);border:1px solid var(--line);margin-bottom:6px;font-size:12.5px}
+  .check-row.done span{text-decoration:line-through;opacity:.6}
+
   dialog{border:1px solid var(--line);border-radius:14px;padding:16px;max-width:420px;width:92%;background:var(--bg);color:var(--ink)}
   dialog::backdrop{background:rgba(0,0,0,.45)}
   dialog label{display:block;font-size:12px;font-weight:700;margin-top:10px}
@@ -119,7 +137,86 @@
   <div class="cta">
     <button id="addBtn"><span class="plus-circle">+</span><span>Catat Jadwal</span></button>
   </div>
+
+  <section class="util-sheet" id="utilSheet" hidden>
+    <div class="util-head">
+      <h3 id="utilTitle">Jam Dunia</h3>
+      <button class="chip" id="closeUtilBtn">Tutup</button>
+    </div>
+
+    <div id="viewClock" hidden>
+      <input class="search-input" id="tzSearch" type="search" placeholder="Cari kota, negara, atau zona (mis. Tokyo, London, Makkah, WIB)..." />
+      <div class="tz-list" id="tzList"></div>
+    </div>
+
+    <div id="viewQiblat" hidden>
+      <div class="qiblat-box">
+        <div class="compass-wrap">
+          <svg width="124" height="124" viewBox="0 0 124 124" aria-label="Kompas Kiblat">
+            <circle cx="62" cy="62" r="56" fill="none" stroke="var(--line)" stroke-width="2" />
+            <text x="62" y="16" text-anchor="middle" font-size="11" font-weight="800" fill="var(--red)">U</text>
+            <text x="62" y="116" text-anchor="middle" font-size="10" font-weight="700" fill="var(--muted)">S</text>
+            <text x="112" y="66" text-anchor="middle" font-size="10" font-weight="700" fill="var(--muted)">T</text>
+            <text x="12" y="66" text-anchor="middle" font-size="10" font-weight="700" fill="var(--muted)">B</text>
+            <g class="qiblat-arrow" id="qiblatArrow">
+              <line x1="62" y1="62" x2="62" y2="20" stroke="var(--green)" stroke-width="4" stroke-linecap="round" />
+              <polygon points="62,12 55,25 69,25" fill="var(--green)" />
+              <rect x="57" y="57" width="10" height="10" rx="2" fill="#111827" stroke="#f59e0b" stroke-width="1.5" />
+            </g>
+          </svg>
+        </div>
+        <div style="font-size:12.5px;line-height:1.5">
+          <div><strong>Arah Kiblat:</strong> <span id="qiblatDeg">-</span></div>
+          <div><strong>Jarak ke Ka'bah:</strong> <span id="qiblatDist">-</span></div>
+          <div><strong>Koordinat GPS:</strong> <span id="gpsCoords">Memuat...</span></div>
+          <div style="color:var(--muted);font-size:11.5px;margin-top:4px" id="compassStatus">Kompas menunggu sensor HP.</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+            <button class="chip active" id="refreshGpsBtn" type="button">Refresh GPS</button>
+            <button class="chip" id="enableCompassBtn" type="button">Aktifkan Kompas</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="viewTools" hidden>
+      <div class="sub-tabs">
+        <button class="chip active" id="subHistoryBtn" type="button">Sejarah</button>
+        <button class="chip" id="subDiffBtn" type="button">Selisih Hari</button>
+        <button class="chip" id="subTodoBtn" type="button">Checklist</button>
+      </div>
+
+      <div id="subHistory">
+        <input class="search-input" id="historySearch" type="search" placeholder="Cari tahun, tokoh, atau peristiwa..." style="margin-bottom:8px" />
+        <div id="historyList" style="font-size:12.5px;line-height:1.55"></div>
+      </div>
+
+      <div id="subDiff" hidden>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <input class="mini-input" type="date" id="diffStart" />
+          <input class="mini-input" type="date" id="diffEnd" />
+        </div>
+        <div id="diffResult" style="margin-top:8px;font-size:13px;font-weight:700"></div>
+      </div>
+
+      <div id="subTodo" hidden>
+        <div style="display:flex;gap:6px;margin-bottom:8px">
+          <input class="mini-input" id="todoInput" placeholder="Tambah catatan/checklist harian..." />
+          <button class="chip active" id="todoAddBtn" type="button">+</button>
+        </div>
+        <div id="todoList"></div>
+      </div>
+    </div>
+  </section>
 </div>
+
+<nav class="dock" aria-label="Menu bawah">
+  <div class="dock-inner">
+    <button class="dock-btn" id="dockCal" type="button"><span>📅</span><span>Kalender</span></button>
+    <button class="dock-btn" id="dockClock" type="button"><span>🌍</span><span>Jam Dunia</span></button>
+    <button class="dock-btn" id="dockQiblat" type="button"><span>🕋</span><span>Kiblat</span></button>
+    <button class="dock-btn" id="dockTools" type="button"><span>🧰</span><span>Lainnya</span></button>
+  </div>
+</nav>
 
 <dialog id="dlg">
   <form method="dialog" id="dlgForm">
@@ -165,6 +262,42 @@ const BULAN_ID = [
 const PASARAN = ["Legi","Pahing","Pon","Wage","Kliwon"];
 const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 const toAr = n => String(n).replace(/\d/g, d => AR_DIGITS[d]);
+
+const WORLD_CITIES = [
+  { city: "Bekasi / Jakarta", zone: "Asia/Jakarta", label: "WIB" },
+  { city: "Makassar", zone: "Asia/Makassar", label: "WITA" },
+  { city: "Jayapura", zone: "Asia/Jayapura", label: "WIT" },
+  { city: "Makkah", zone: "Asia/Riyadh", label: "AST" },
+  { city: "Madinah", zone: "Asia/Riyadh", label: "AST" },
+  { city: "Singapore", zone: "Asia/Singapore", label: "SGT" },
+  { city: "Tokyo", zone: "Asia/Tokyo", label: "JST" },
+  { city: "Seoul", zone: "Asia/Seoul", label: "KST" },
+  { city: "Dubai", zone: "Asia/Dubai", label: "GST" },
+  { city: "London", zone: "Europe/London", label: "GMT/BST" },
+  { city: "Amsterdam", zone: "Europe/Amsterdam", label: "CET" },
+  { city: "Istanbul", zone: "Europe/Istanbul", label: "TRT" },
+  { city: "New York", zone: "America/New_York", label: "EST" },
+  { city: "Los Angeles", zone: "America/Los_Angeles", label: "PST" },
+  { city: "Sydney", zone: "Australia/Sydney", label: "AEST" }
+];
+
+const HISTORY_BY_MD = {
+  "01-01": [
+    { year: 1959, title: "Kalender Masehi Modern", wiki: "Penetapan 1 Januari sebagai awal tahun sipil luas digunakan setelah reformasi Gregorian dan adopsi standar internasional." }
+  ],
+  "05-01": [
+    { year: 1886, title: "Gerakan Hari Buruh", wiki: "Aksi mogok dan demonstrasi di Chicago menuntut standar kerja 8 jam per hari yang kemudian menginspirasi peringatan May Day." }
+  ],
+  "07-20": [
+    { year: 1969, title: "Apollo 11 Mendarat di Bulan", wiki: "Modul lunar Eagle mendarat di Mare Tranquillitatis; misi ini menjadi pijakan manusia pertama di permukaan Bulan." }
+  ],
+  "08-17": [
+    { year: 1945, title: "Proklamasi Kemerdekaan Indonesia", wiki: "Naskah proklamasi dibacakan di Jakarta sebagai pernyataan kedaulatan Republik Indonesia." }
+  ],
+  "12-24": [
+    { year: 1968, title: "Apollo 8 Mengorbit Bulan", wiki: "Awak Apollo 8 menyiarkan siaran langsung dari orbit Bulan dan memotret 'Earthrise', salah satu foto Bumi paling ikonik." }
+  ]
+};
 
 const LIBUR_NASIONAL = {
   "2026-01-01": "Tahun Baru 2026 Masehi",
@@ -226,11 +359,21 @@ const CUTI_BERSAMA = {
 
 const STORAGE_KEY = "kalender_id_events_v1";
 const THEME_KEY = "kalender_id_theme";
+const PIN_KEY = "kalender_id_pinned_tz";
+const TODO_KEY = "kalender_id_todos";
+
 let themeMode = localStorage.getItem(THEME_KEY) || "black";
 let hijriOffset = Number(localStorage.getItem("kalender_id_hijri_offset") || 0);
 let events = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+let pinnedTz = JSON.parse(localStorage.getItem(PIN_KEY) || '["Asia/Jakarta","Asia/Riyadh","Europe/London"]');
+let todos = JSON.parse(localStorage.getItem(TODO_KEY) || "[]");
 let view = new Date(2026, 11, 1);
 let selected = "2026-12-24";
+let activeDock = "cal";
+
+let gpsLat = -6.2383, gpsLon = 106.9756, gpsFallback = true;
+let qiblatBearing = 295.2;
+let compassHeading = null;
 
 function applyTheme(){
   const isBlue = themeMode === "black";
@@ -240,14 +383,8 @@ function applyTheme(){
   btn.textContent = isBlue ? "Biru Muda: ON" : "Light Mode";
   btn.classList.toggle("active", isBlue);
 }
-
-function saveEvents(){
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
-}
-
-function fmtKey(y,m,d){
-  return `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
-}
+function saveEvents(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(events)); }
+function fmtKey(y,m,d){ return `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`; }
 
 function pasaranJawa(date){
   const anchor = Date.UTC(2026,11,24);
@@ -255,255 +392,296 @@ function pasaranJawa(date){
   const diff = Math.round((cur - anchor) / 86400000);
   return PASARAN[((4 + diff) % 5 + 5) % 5];
 }
-
 function hijriParts(date, offsetDays = hijriOffset){
   const d = new Date(date.getTime() + offsetDays * 86400000);
-  const fmt = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", {
-    day:"numeric", month:"long", year:"numeric"
-  });
-  const parts = Object.fromEntries(
-    fmt.formatToParts(d).filter(p=>p.type!=="literal").map(p=>[p.type,p.value])
-  );
+  const fmt = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", { day:"numeric", month:"long", year:"numeric" });
+  const parts = Object.fromEntries(fmt.formatToParts(d).filter(p=>p.type!=="literal").map(p=>[p.type,p.value]));
   return { day:Number(parts.day), month:parts.month, year:parts.year };
 }
-
 function renderHeaders(){
-  const el = document.getElementById("dayHeaders");
-  el.innerHTML = DAYS_BI.map((d,i) => `
-    <div class="day-head ${i===0?"sun":""}">
-      <span class="en">${d.en}</span>
-      <span class="id">${d.id}</span>
-    </div>
+  document.getElementById("dayHeaders").innerHTML = DAYS_BI.map((d,i) => `
+    <div class="day-head ${i===0?"sun":""}"><span class="en">${d.en}</span><span class="id">${d.id}</span></div>
   `).join("");
 }
-
 function render(){
   applyTheme();
   const y = view.getFullYear(), m = view.getMonth();
   const now = new Date();
   const todayKey = fmtKey(now.getFullYear(), now.getMonth(), now.getDate());
-
   document.getElementById("mTitle").textContent = `${BULAN_ID[m]} ${y}`;
-  const first = new Date(y, m, 1);
-  const last = new Date(y, m + 1, 0);
-  const hStart = hijriParts(first);
-  const hEnd = hijriParts(last);
+  const first = new Date(y, m, 1), last = new Date(y, m + 1, 0);
+  const hStart = hijriParts(first), hEnd = hijriParts(last);
   document.getElementById("hRange").textContent =
     `${hStart.day} ${hStart.month} ${hStart.year} - ${hEnd.day} ${hEnd.month} ${hEnd.year} (Offset ${hijriOffset>=0?"+":""}${hijriOffset}h)`;
 
   const grid = document.getElementById("grid");
   grid.innerHTML = "";
   for(let i=0;i<first.getDay();i++) grid.appendChild(document.createElement("div"));
-
   const monthItems = [];
-
   for(let day=1; day<=last.getDate(); day++){
-    const d = new Date(y, m, day);
-    const key = fmtKey(y, m, day);
-    const h = hijriParts(d);
-    const p = pasaranJawa(d);
-    const isSun = d.getDay() === 0;
-    const hol = LIBUR_NASIONAL[key];
-    const cuti = CUTI_BERSAMA[key];
-    const userEv = events[key] || [];
-
+    const d = new Date(y, m, day), key = fmtKey(y, m, day);
+    const h = hijriParts(d), p = pasaranJawa(d), isSun = d.getDay() === 0;
+    const hol = LIBUR_NASIONAL[key], cuti = CUTI_BERSAMA[key], userEv = events[key] || [];
     if(hol) monthItems.push({ key, day, type:"hol", text:hol });
     if(cuti) monthItems.push({ key, day, type:"cuti", text:cuti });
-
-    const dots = [
-      hol ? '<span class="dot hol"></span>' : '',
-      cuti ? '<span class="dot cuti"></span>' : '',
-      userEv.length ? '<span class="dot ev"></span>' : ''
-    ].join("");
-
+    const dots = [hol?'<span class="dot hol"></span>':'', cuti?'<span class="dot cuti"></span>':'', userEv.length?'<span class="dot ev"></span>':''].join("");
     const cell = document.createElement("div");
-    cell.className = [
-      "cell",
-      isSun ? "sun" : "",
-      hol ? "hol" : (!hol && cuti ? "cuti" : ""),
-      key === selected ? "selected" : "",
-      key === todayKey ? "today" : ""
-    ].filter(Boolean).join(" ");
-
-    cell.innerHTML = `
-      <div class="dots">${dots}</div>
-      <span class="h">${toAr(h.day)}</span>
-      <div class="m">${day}</div>
-      <div class="j">${h.day} ${p}</div>
-    `;
+    cell.className = ["cell", isSun?"sun":"", hol?"hol":(!hol&&cuti?"cuti":""), key===selected?"selected":"", key===todayKey?"today":""].filter(Boolean).join(" ");
+    cell.innerHTML = `<div class="dots">${dots}</div><span class="h">${toAr(h.day)}</span><div class="m">${day}</div><div class="j">${h.day} ${p}</div>`;
     cell.onclick = () => { selected = key; render(); };
     grid.appendChild(cell);
   }
-
   const [sy,sm,sd] = selected.split("-").map(Number);
-  const sDate = new Date(sy, sm-1, sd);
-  const sHijri = hijriParts(sDate);
-  const sBi = DAYS_BI[sDate.getDay()];
-  document.getElementById("selectedTitle").textContent =
-    `${sBi.en} / ${sBi.id}, ${sd} ${BULAN_ID[sm-1]} ${sy}`;
-  document.getElementById("selectedMeta").textContent =
-    `${sHijri.day} ${sHijri.month} ${sHijri.year} • ${pasaranJawa(sDate)}`;
+  const sDate = new Date(sy, sm-1, sd), sHijri = hijriParts(sDate), sBi = DAYS_BI[sDate.getDay()];
+  document.getElementById("selectedTitle").textContent = `${sBi.en} / ${sBi.id}, ${sd} ${BULAN_ID[sm-1]} ${sy}`;
+  document.getElementById("selectedMeta").textContent = `${sHijri.day} ${sHijri.month} ${sHijri.year} • ${pasaranJawa(sDate)}`;
 
-  const list = document.getElementById("agendaList");
-  const rows = [];
+  const list = document.getElementById("agendaList"), rows = [];
   if(LIBUR_NASIONAL[selected]) rows.push(`<div class="agenda-item"><div><span class="badge-tag tag-hol">LIBUR</span>${LIBUR_NASIONAL[selected]}</div></div>`);
   if(CUTI_BERSAMA[selected]) rows.push(`<div class="agenda-item"><div><span class="badge-tag tag-cuti">CUTI</span>${CUTI_BERSAMA[selected]}</div></div>`);
   (events[selected] || []).forEach((ev, idx) => {
-    rows.push(`
-      <div class="agenda-item">
-        <div>
-          <span class="badge-tag tag-ev">AGENDA</span><strong>${ev.title}</strong>
-          ${ev.note ? `<div style="color:var(--muted);margin-top:3px">${ev.note}</div>` : ""}
-        </div>
-        <button class="del-btn" onclick="deleteEvent('${selected}',${idx})" title="Hapus">✕</button>
-      </div>
-    `);
+    rows.push(`<div class="agenda-item"><div><span class="badge-tag tag-ev">AGENDA</span><strong>${ev.title}</strong>${ev.note?`<div style="color:var(--muted);margin-top:3px">${ev.note}</div>`:""}</div><button class="del-btn" onclick="deleteEvent('${selected}',${idx})">✕</button></div>`);
   });
   list.innerHTML = rows.length ? rows.join("") : `<div style="color:var(--muted);font-size:13px">Belum ada jadwal atau libur resmi pada tanggal ini.</div>`;
 
   const mBox = document.getElementById("monthHolidays");
-  if(monthItems.length){
-    mBox.innerHTML = `<div style="font-size:12px;font-weight:700;margin-bottom:6px;color:var(--muted)">Tanggal Merah & Cuti Bersama Bulan Ini</div>` +
-      monthItems.map(it => `
-        <div style="font-size:12.5px;margin-bottom:4px;color:${it.type==="hol"?"var(--red)":"var(--cuti)"}">
-          <strong>${it.day} ${BULAN_ID[m].slice(0,3)}</strong>: ${it.text}
-        </div>
-      `).join("");
-  } else {
-    mBox.innerHTML = "";
-  }
+  mBox.innerHTML = monthItems.length
+    ? `<div style="font-size:12px;font-weight:700;margin-bottom:6px;color:var(--muted)">Tanggal Merah & Cuti Bersama Bulan Ini</div>` +
+      monthItems.map(it => `<div style="font-size:12.5px;margin-bottom:4px;color:${it.type==="hol"?"var(--red)":"var(--cuti)"}"><strong>${it.day} ${BULAN_ID[m].slice(0,3)}</strong>: ${it.text}</div>`).join("")
+    : "";
+  renderHistory();
 }
 
 window.deleteEvent = function(key, idx){
   events[key].splice(idx, 1);
   if(!events[key].length) delete events[key];
-  saveEvents();
-  render();
+  saveEvents(); render();
 };
-
-function setOffset(deltaOrZero, reset=false){
-  hijriOffset = reset ? 0 : hijriOffset + deltaOrZero;
+function setOffset(d, reset=false){
+  hijriOffset = reset ? 0 : hijriOffset + d;
   localStorage.setItem("kalender_id_hijri_offset", String(hijriOffset));
   render();
 }
 
-document.getElementById("themeBtn").onclick = () => {
-  themeMode = themeMode === "black" ? "light" : "black";
-  localStorage.setItem(THEME_KEY, themeMode);
-  render();
+function setDock(tab){
+  activeDock = tab;
+  ["dockCal","dockClock","dockQiblat","dockTools"].forEach(id => document.getElementById(id).classList.remove("active"));
+  const sheet = document.getElementById("utilSheet");
+  const vClock = document.getElementById("viewClock"), vQiblat = document.getElementById("viewQiblat"), vTools = document.getElementById("viewTools");
+  vClock.hidden = vQiblat.hidden = vTools.hidden = true;
+
+  if(tab === "cal"){
+    document.getElementById("dockCal").classList.add("active");
+    sheet.hidden = true;
+    return;
+  }
+  sheet.hidden = false;
+  if(tab === "clock"){
+    document.getElementById("dockClock").classList.add("active");
+    document.getElementById("utilTitle").textContent = "Jam Dunia (Cari & Pin)";
+    vClock.hidden = false;
+    renderWorldClock();
+  } else if(tab === "qiblat"){
+    document.getElementById("dockQiblat").classList.add("active");
+    document.getElementById("utilTitle").textContent = "GPS & Arah Kiblat";
+    vQiblat.hidden = false;
+    updateQiblatUI();
+  } else {
+    document.getElementById("dockTools").classList.add("active");
+    document.getElementById("utilTitle").textContent = "Menu Tambahan";
+    vTools.hidden = false;
+    renderHistory();
+    renderTodos();
+  }
+}
+document.getElementById("dockCal").onclick = () => setDock("cal");
+document.getElementById("dockClock").onclick = () => setDock("clock");
+document.getElementById("dockQiblat").onclick = () => setDock("qiblat");
+document.getElementById("dockTools").onclick = () => setDock("tools");
+document.getElementById("closeUtilBtn").onclick = () => setDock("cal");
+
+function renderWorldClock(){
+  const q = (document.getElementById("tzSearch").value || "").trim().toLowerCase();
+  const now = new Date();
+  const filtered = WORLD_CITIES.filter(c => `${c.city} ${c.zone} ${c.label}`.toLowerCase().includes(q));
+  filtered.sort((a,b) => (pinnedTz.includes(b.zone)?1:0) - (pinnedTz.includes(a.zone)?1:0));
+  document.getElementById("tzList").innerHTML = filtered.map(c => {
+    const timeStr = new Intl.DateTimeFormat("id-ID", { timeZone: c.zone, hour:"2-digit", minute:"2-digit", second:"2-digit" }).format(now);
+    const dayStr = new Intl.DateTimeFormat("id-ID", { timeZone: c.zone, weekday:"short", day:"numeric", month:"short" }).format(now);
+    const isPin = pinnedTz.includes(c.zone);
+    return `<div class="tz-row">
+      <div><strong>${c.city}</strong> <span style="color:var(--muted)">(${c.label})</span><div style="color:var(--muted);font-size:11px">${dayStr}</div></div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="tz-time">${timeStr}</span>
+        <button class="chip ${isPin?"active":""}" type="button" onclick="togglePinTz('${c.zone}')">${isPin?"★":"☆"}</button>
+      </div>
+    </div>`;
+  }).join("") || `<div style="color:var(--muted);font-size:12.5px">Kota tidak ditemukan.</div>`;
+}
+window.togglePinTz = function(zone){
+  pinnedTz = pinnedTz.includes(zone) ? pinnedTz.filter(z => z !== zone) : [...pinnedTz, zone];
+  localStorage.setItem(PIN_KEY, JSON.stringify(pinnedTz));
+  renderWorldClock();
 };
+document.getElementById("tzSearch").addEventListener("input", renderWorldClock);
+setInterval(() => { if(activeDock === "clock") renderWorldClock(); }, 1000);
+
+function calcQiblat(lat, lon){
+  const kaabaLat = 21.4225 * Math.PI / 180, kaabaLon = 39.8262 * Math.PI / 180;
+  const φ1 = lat * Math.PI / 180, Δλ = kaabaLon - lon * Math.PI / 180;
+  const y = Math.sin(Δλ) * Math.cos(kaabaLat);
+  const x = Math.cos(φ1)*Math.sin(kaabaLat) - Math.sin(φ1)*Math.cos(kaabaLat)*Math.cos(Δλ);
+  qiblatBearing = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+
+  const R = 6371, Δφ = kaabaLat - φ1;
+  const a = Math.sin(Δφ/2)**2 + Math.cos(φ1)*Math.cos(kaabaLat)*Math.sin(Δλ/2)**2;
+  const km = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return { bearing: qiblatBearing, km };
+}
+function updateQiblatUI(){
+  const { bearing, km } = calcQiblat(gpsLat, gpsLon);
+  document.getElementById("qiblatDeg").textContent = `${bearing.toFixed(1)}° dari Utara`;
+  document.getElementById("qiblatDist").textContent = `${Math.round(km).toLocaleString("id-ID")} km`;
+  document.getElementById("gpsCoords").textContent = `${gpsLat.toFixed(4)}, ${gpsLon.toFixed(4)}${gpsFallback?" (default Bekasi)":""}`;
+  const rot = compassHeading === null ? bearing : (bearing - compassHeading + 360) % 360;
+  document.getElementById("qiblatArrow").style.transform = `rotate(${rot}deg)`;
+}
+function refreshGps(){
+  if(!navigator.geolocation){ updateQiblatUI(); return; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    gpsLat = pos.coords.latitude; gpsLon = pos.coords.longitude; gpsFallback = false;
+    updateQiblatUI();
+  }, () => updateQiblatUI(), { enableHighAccuracy:true, timeout:7000 });
+}
+document.getElementById("refreshGpsBtn").onclick = refreshGps;
+document.getElementById("enableCompassBtn").onclick = async () => {
+  const status = document.getElementById("compassStatus");
+  const handler = e => {
+    const h = typeof e.webkitCompassHeading === "number" ? e.webkitCompassHeading : (e.absolute && typeof e.alpha === "number" ? (360 - e.alpha) % 360 : null);
+    if(h !== null){ compassHeading = h; status.textContent = `Kompas aktif (${Math.round(h)}°).`; updateQiblatUI(); }
+  };
+  if(typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function"){
+    const res = await DeviceOrientationEvent.requestPermission();
+    if(res !== "granted"){ status.textContent = "Izin kompas ditolak."; return; }
+  }
+  window.addEventListener("deviceorientationabsolute", handler, true);
+  window.addEventListener("deviceorientation", handler, true);
+  status.textContent = "Memindai orientasi HP...";
+};
+
+function renderHistory(){
+  const [, sm, sd] = selected.split("-");
+  const md = `${sm}-${sd}`;
+  const q = (document.getElementById("historySearch")?.value || "").trim().toLowerCase();
+  const base = HISTORY_BY_MD[md] || [];
+  const all = q
+    ? Object.entries(HISTORY_BY_MD).flatMap(([key, arr]) =>
+        arr.map(item => ({ ...item, md: key }))
+      ).filter(it => `${it.year} ${it.title} ${it.wiki} ${it.md}`.toLowerCase().includes(q))
+    : base.map(item => ({ ...item, md }));
+
+  const box = document.getElementById("historyList");
+  if(!box) return;
+  box.innerHTML = all.length
+    ? all.map(it => `
+        <div class="agenda-item" style="flex-direction:column;gap:4px">
+          <div><strong>${it.year}</strong> • <strong>${it.title}</strong> <span style="color:var(--muted);font-size:11px">(${it.md})</span></div>
+          <div style="color:var(--muted)">${it.wiki}</div>
+        </div>
+      `).join("")
+    : `<div style="color:var(--muted)">Belum ada catatan mini-wiki untuk tanggal ${sd}/${sm}. Coba ketik kata kunci di kolom cari.</div>`;
+}
+document.getElementById("historySearch").addEventListener("input", renderHistory);
+
+function calcDiff(){
+  const s = document.getElementById("diffStart").value, e = document.getElementById("diffEnd").value;
+  if(!s || !e) return;
+  const days = Math.round((new Date(e) - new Date(s)) / 86400000);
+  document.getElementById("diffResult").textContent = `Selisih: ${Math.abs(days)} hari (${days>=0?"maju":"mundur"})`;
+}
+document.getElementById("diffStart").value = "2026-12-24";
+document.getElementById("diffEnd").value = "2027-01-01";
+document.getElementById("diffStart").onchange = calcDiff;
+document.getElementById("diffEnd").onchange = calcDiff;
+calcDiff();
+
+function renderTodos(){
+  document.getElementById("todoList").innerHTML = todos.map((t,i) =>
+    `<div class="check-row ${t.done?"done":""}"><label style="margin:0;display:flex;gap:8px;align-items:center;flex:1"><input type="checkbox" ${t.done?"checked":""} onchange="toggleTodo(${i})"/><span>${t.text}</span></label><button class="del-btn" onclick="delTodo(${i})">✕</button></div>`
+  ).join("") || `<div style="color:var(--muted);font-size:12px">Belum ada checklist.</div>`;
+}
+window.toggleTodo = i => { todos[i].done = !todos[i].done; localStorage.setItem(TODO_KEY, JSON.stringify(todos)); renderTodos(); };
+window.delTodo = i => { todos.splice(i,1); localStorage.setItem(TODO_KEY, JSON.stringify(todos)); renderTodos(); };
+document.getElementById("todoAddBtn").onclick = () => {
+  const inp = document.getElementById("todoInput"), txt = inp.value.trim();
+  if(!txt) return;
+  todos.push({ text:txt, done:false }); inp.value = "";
+  localStorage.setItem(TODO_KEY, JSON.stringify(todos)); renderTodos();
+};
+["subHistory","subDiff","subTodo"].forEach((id,idx) => {
+  const btnId = ["subHistoryBtn","subDiffBtn","subTodoBtn"][idx];
+  document.getElementById(btnId).onclick = () => {
+    ["subHistory","subDiff","subTodo"].forEach(x => document.getElementById(x).hidden = x !== id);
+    ["subHistoryBtn","subDiffBtn","subTodoBtn"].forEach(x => document.getElementById(x).classList.toggle("active", x === btnId));
+  };
+});
+
+document.getElementById("themeBtn").onclick = () => { themeMode = themeMode==="black"?"light":"black"; localStorage.setItem(THEME_KEY, themeMode); render(); };
 document.getElementById("prev").onclick = () => { view = new Date(view.getFullYear(), view.getMonth()-1, 1); render(); };
 document.getElementById("next").onclick = () => { view = new Date(view.getFullYear(), view.getMonth()+1, 1); render(); };
-document.getElementById("todayBtn").onclick = () => {
-  const n = new Date();
-  view = new Date(n.getFullYear(), n.getMonth(), 1);
-  selected = fmtKey(n.getFullYear(), n.getMonth(), n.getDate());
-  render();
-};
+document.getElementById("todayBtn").onclick = () => { const n = new Date(); view = new Date(n.getFullYear(), n.getMonth(), 1); selected = fmtKey(n.getFullYear(), n.getMonth(), n.getDate()); render(); };
 document.getElementById("offMinus").onclick = () => setOffset(-1);
 document.getElementById("offReset").onclick = () => setOffset(0, true);
 document.getElementById("offPlus").onclick = () => setOffset(1);
 
 const dlg = document.getElementById("dlg");
-document.getElementById("addBtn").onclick = () => {
-  document.getElementById("evDate").value = selected;
-  document.getElementById("evTitle").value = "";
-  document.getElementById("evNote").value = "";
-  dlg.showModal();
-};
+document.getElementById("addBtn").onclick = () => { document.getElementById("evDate").value = selected; document.getElementById("evTitle").value = ""; document.getElementById("evNote").value = ""; dlg.showModal(); };
 document.getElementById("cancelDlg").onclick = () => dlg.close();
 document.getElementById("dlgForm").onsubmit = e => {
   e.preventDefault();
-  const key = document.getElementById("evDate").value;
-  const title = document.getElementById("evTitle").value.trim();
-  const note = document.getElementById("evNote").value.trim();
+  const key = document.getElementById("evDate").value, title = document.getElementById("evTitle").value.trim(), note = document.getElementById("evNote").value.trim();
   if(!key || !title) return;
-  events[key] = events[key] || [];
-  events[key].push({ title, note });
-  saveEvents();
-  selected = key;
-  const [y,m] = key.split("-").map(Number);
-  view = new Date(y, m-1, 1);
-  dlg.close();
-  render();
+  events[key] = events[key] || []; events[key].push({ title, note }); saveEvents();
+  selected = key; const [y,m] = key.split("-").map(Number); view = new Date(y, m-1, 1); dlg.close(); render();
 };
 
-const ioDlg = document.getElementById("ioDlg");
-const ioText = document.getElementById("ioText");
-const ioApply = document.getElementById("ioApply");
-document.getElementById("exportBtn").onclick = () => {
-  document.getElementById("ioTitle").textContent = "Export JSON (Salin teks)";
-  ioText.value = JSON.stringify({ hijriOffset, themeMode, events }, null, 2);
-  ioApply.style.display = "none";
-  ioDlg.showModal();
-};
-document.getElementById("importBtn").onclick = () => {
-  document.getElementById("ioTitle").textContent = "Import JSON (Tempel teks)";
-  ioText.value = "";
-  ioApply.style.display = "";
-  ioDlg.showModal();
-};
+const ioDlg = document.getElementById("ioDlg"), ioText = document.getElementById("ioText"), ioApply = document.getElementById("ioApply");
+document.getElementById("exportBtn").onclick = () => { document.getElementById("ioTitle").textContent = "Export JSON (Salin teks)"; ioText.value = JSON.stringify({ hijriOffset, themeMode, events, pinnedTz, todos }, null, 2); ioApply.style.display = "none"; ioDlg.showModal(); };
+document.getElementById("importBtn").onclick = () => { document.getElementById("ioTitle").textContent = "Import JSON (Tempel teks)"; ioText.value = ""; ioApply.style.display = ""; ioDlg.showModal(); };
 document.getElementById("ioClose").onclick = () => ioDlg.close();
 ioApply.onclick = () => {
   try{
     const data = JSON.parse(ioText.value);
-    if(data.events && typeof data.events === "object"){
-      events = data.events;
-      saveEvents();
-    }
-    if(typeof data.hijriOffset === "number"){
-      hijriOffset = data.hijriOffset;
-      localStorage.setItem("kalender_id_hijri_offset", String(hijriOffset));
-    }
-    if(data.themeMode === "black" || data.themeMode === "light"){
-      themeMode = data.themeMode;
-      localStorage.setItem(THEME_KEY, themeMode);
-    }
-    ioDlg.close();
-    render();
-  } catch {
-    alert("JSON tidak valid.");
-  }
+    if(data.events && typeof data.events === "object"){ events = data.events; saveEvents(); }
+    if(typeof data.hijriOffset === "number"){ hijriOffset = data.hijriOffset; localStorage.setItem("kalender_id_hijri_offset", String(hijriOffset)); }
+    if(data.themeMode === "black" || data.themeMode === "light"){ themeMode = data.themeMode; localStorage.setItem(THEME_KEY, themeMode); }
+    if(Array.isArray(data.pinnedTz)){ pinnedTz = data.pinnedTz; localStorage.setItem(PIN_KEY, JSON.stringify(pinnedTz)); }
+    if(Array.isArray(data.todos)){ todos = data.todos; localStorage.setItem(TODO_KEY, JSON.stringify(todos)); }
+    ioDlg.close(); render();
+  } catch { alert("JSON tidak valid."); }
 };
 
 const swipeArea = document.querySelector(".wrap");
-let touchStartX = 0;
-let touchStartY = 0;
-let isSwiping = false;
-
+let touchStartX = 0, touchStartY = 0, isSwiping = false;
 function shiftMonth(delta){
-  const gridEl = document.getElementById("grid");
-  const cls = delta > 0 ? "swipe-out-left" : "swipe-out-right";
+  const gridEl = document.getElementById("grid"), cls = delta > 0 ? "swipe-out-left" : "swipe-out-right";
   gridEl.classList.add(cls);
-  setTimeout(() => {
-    view = new Date(view.getFullYear(), view.getMonth() + delta, 1);
-    render();
-    gridEl.classList.remove(cls);
-  }, 110);
+  setTimeout(() => { view = new Date(view.getFullYear(), view.getMonth() + delta, 1); render(); gridEl.classList.remove(cls); }, 110);
 }
-
 swipeArea.addEventListener("touchstart", e => {
-  if (e.touches.length !== 1) return;
-  if (e.target.closest("dialog, input, textarea, select")) return;
-  touchStartX = e.touches[0].clientX;
-  touchStartY = e.touches[0].clientY;
-  isSwiping = true;
-}, { passive: true });
-
+  if(e.touches.length !== 1 || e.target.closest("dialog, input, textarea, select, .tz-list")) return;
+  touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY; isSwiping = true;
+}, { passive:true });
 swipeArea.addEventListener("touchend", e => {
-  if (!isSwiping) return;
-  isSwiping = false;
-  const t = e.changedTouches[0];
-  const dx = t.clientX - touchStartX;
-  const dy = t.clientY - touchStartY;
-
-  if (Math.abs(dx) >= 55 && Math.abs(dx) > Math.abs(dy) * 1.25) {
-    shiftMonth(dx < 0 ? 1 : -1);
-  }
-}, { passive: true });
+  if(!isSwiping) return; isSwiping = false;
+  const t = e.changedTouches[0], dx = t.clientX - touchStartX, dy = t.clientY - touchStartY;
+  if(Math.abs(dx) >= 55 && Math.abs(dx) > Math.abs(dy) * 1.25) shiftMonth(dx < 0 ? 1 : -1);
+}, { passive:true });
 
 renderHeaders();
 render();
+setDock("cal");
+refreshGps();
 </script>
 </body>
 </html>
