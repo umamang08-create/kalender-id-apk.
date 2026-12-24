@@ -39,6 +39,9 @@
   .day-head .id{display:block;font-size:11px;font-weight:800;margin-top:1px}
 
   .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+  #grid{touch-action:pan-y;transition:transform .18s ease,opacity .18s ease}
+  #grid.swipe-out-left{transform:translateX(-28px);opacity:.35}
+  #grid.swipe-out-right{transform:translateX(28px);opacity:.35}
   .cell{position:relative;min-height:66px;padding:4px 2px;text-align:center;border-radius:8px;cursor:pointer;border:1px solid transparent;background:var(--bg)}
   .cell:hover{border-color:var(--line)}
   .cell.selected{outline:2px solid var(--sel);background:var(--sel-bg)}
@@ -463,6 +466,42 @@ ioApply.onclick = () => {
     alert("JSON tidak valid.");
   }
 };
+
+const swipeArea = document.querySelector(".wrap");
+let touchStartX = 0;
+let touchStartY = 0;
+let isSwiping = false;
+
+function shiftMonth(delta){
+  const gridEl = document.getElementById("grid");
+  const cls = delta > 0 ? "swipe-out-left" : "swipe-out-right";
+  gridEl.classList.add(cls);
+  setTimeout(() => {
+    view = new Date(view.getFullYear(), view.getMonth() + delta, 1);
+    render();
+    gridEl.classList.remove(cls);
+  }, 110);
+}
+
+swipeArea.addEventListener("touchstart", e => {
+  if (e.touches.length !== 1) return;
+  if (e.target.closest("dialog, input, textarea, select")) return;
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+  isSwiping = true;
+}, { passive: true });
+
+swipeArea.addEventListener("touchend", e => {
+  if (!isSwiping) return;
+  isSwiping = false;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - touchStartX;
+  const dy = t.clientY - touchStartY;
+
+  if (Math.abs(dx) >= 55 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+    shiftMonth(dx < 0 ? 1 : -1);
+  }
+}, { passive: true });
 
 renderHeaders();
 render();
